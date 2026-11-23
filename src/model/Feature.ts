@@ -242,10 +242,12 @@ export interface Writing extends Trace<'Writing'> {
 
     /**
      * How far the writing stands askew. At zero it reads across the
-     * roll, from the bass side towards the treble, and the angle turns
-     * that reading direction towards the end of the roll, so that a
-     * right angle leaves it reading along the roll. A stamp pressed
-     * crooked and a label written lengthwise are both stated here.
+     * roll, from the treble side towards the bass, as the printed
+     * labels of the Welte-Mignon rolls do, and the angle turns that
+     * reading direction towards the beginning of the roll, so that a
+     * right angle leaves it reading along the roll, from its end
+     * towards its beginning. A stamp pressed crooked and a label
+     * written lengthwise are both stated here.
      * @see reo:rotation
      */
     rotation?: Measure<'deg'>;
@@ -277,8 +279,8 @@ export interface Patch extends RollFeature<'Patch', typeof conditions.Patch[numb
 
     /**
      * How far the patch was stuck on askew. At zero its edges stand
-     * square to the roll, and the angle turns them towards the end of
-     * it, as a writing's reading direction turns.
+     * square to the roll, and the angle turns them towards the
+     * beginning of it, as a writing's reading direction turns.
      * @see reo:rotation
      */
     rotation?: Measure<'deg'>;
