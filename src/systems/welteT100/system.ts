@@ -18,11 +18,13 @@ import {
     CONSENSUS,
     pneumaticModel,
     PRESETS,
+    REGULATED,
     runPedals,
     Action,
     Control,
     Instrument,
     Punch,
+    RegulatedInstrument,
     RollNumber,
 } from "welte-mignon-emulator/t100";
 import { Expression } from "../../model/Symbol.js";
@@ -44,33 +46,48 @@ export { pedalPresetOf, pedalPresets, secondsAt, type PedalPreset, type WelteOpt
 export type { Instrument } from "welte-mignon-emulator/t100";
 
 /**
- * An instrument the T-100 emulator was fitted as, by name: the
- * consensus, or the setting that drew one roll's nuance lines, by the
- * roll's Welte number.
+ * The instrument a T-100 would have been had it been regulated as Welte's
+ * Skalarolle T 100 asks: the consensus's nuancing constants, with the ones
+ * the technician's screws and bores set turned until the roll's controls
+ * pass. Its `regulation` says which roll that was and how each requirement
+ * is met, where a fitted instrument's provenance says what it was fitted to.
  * @category Systems and emulation
  */
-export type InstrumentName = 'consensus' | RollNumber
+export type { RegulatedInstrument } from "welte-mignon-emulator/t100";
 
 /**
- * The instruments the emulator was fitted as: the consensus over the six
- * rolls with drawn nuance lines, and the setting that drew each of them,
- * named by the roll's Welte number. The provenance beside each says what
- * it was fitted to and how well.
+ * An instrument the T-100 emulator offers, by name: the consensus, the
+ * consensus regulated to Welte's Skalarolle, or the setting that drew
+ * one roll's nuance lines, by the roll's Welte number.
  * @category Systems and emulation
  */
-export const instruments: Readonly<Record<InstrumentName, Instrument>> = { consensus: CONSENSUS, ...PRESETS }
+export type InstrumentName = 'consensus' | 'regulated' | RollNumber
 
 /**
- * The instruments by name, the consensus first.
+ * The instruments the emulator offers. Seven were fitted: the consensus
+ * over the six rolls with drawn nuance lines, and the setting that drew
+ * each of them, named by the roll's Welte number; the provenance beside
+ * each says what it was fitted to and how well. The eighth was not: the
+ * regulated instrument keeps the consensus's shapes and takes the timings
+ * of Welte's Skalarolle, so it says what Welte's regulation asked of an
+ * instrument rather than what one did.
  * @category Systems and emulation
  */
-export const instrumentNames: readonly InstrumentName[] = ['consensus', ...Object.keys(PRESETS) as RollNumber[]]
+export const instruments: Readonly<Record<InstrumentName, Instrument | RegulatedInstrument>> =
+    { consensus: CONSENSUS, regulated: REGULATED, ...PRESETS }
+
+/**
+ * The instruments by name, the consensus first and the regulated one after it.
+ * @category Systems and emulation
+ */
+export const instrumentNames: readonly InstrumentName[] =
+    ['consensus', 'regulated', ...Object.keys(PRESETS) as RollNumber[]]
 
 /**
  * The nuancing constants of an instrument, one set for each half of the keyboard.
  * @category Systems and emulation
  */
-export const nuanceOf = (instrument: Instrument): Record<Half, Parameters> =>
+export const nuanceOf = (instrument: Pick<Instrument, 'bass' | 'treble'>): Record<Half, Parameters> =>
     ({ bass: instrument.bass, treble: instrument.treble })
 
 /**

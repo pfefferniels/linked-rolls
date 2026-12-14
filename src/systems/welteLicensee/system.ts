@@ -7,7 +7,7 @@
  *
  * @module linked-rolls/welte-licensee
  */
-import { CONSENSUS } from "welte-mignon-emulator/t100";
+import { CONSENSUS, REGULATED } from "welte-mignon-emulator/t100";
 import { Half, Parameters } from "welte-mignon-emulator";
 import { track } from "../../model/Quantity.js";
 import { ReproducingSystem } from "../ReproducingSystem.js";
@@ -28,35 +28,44 @@ import {
 export type WelteLicenseeOptions = WelteT100Options
 
 /**
- * The one instrument on offer, and it is not a Licensee instrument.
+ * The instruments on offer, and neither is a Licensee instrument.
  *
- * These are the T-100 consensus constants, fitted across the hand-drawn
- * nuance lines of six rolls played on Freiburg instruments. Nothing here was
- * measured on a Licensee: no Licensee roll is known to carry a drawn line, no
- * Licensee instrument has been fitted, and the published prior art does not
- * agree with itself — the same 186 ms is a part stroke in midi2exp and a whole
- * stroke in pianolatron, a factor of 2.2.
+ * The first is the T-100 consensus, fitted across the hand-drawn nuance
+ * lines of six rolls played on Freiburg instruments. Nothing in it was
+ * measured on a Licensee: no Licensee roll is known to carry a drawn line,
+ * no Licensee instrument has been fitted, and the published prior art does
+ * not agree with itself — the same 186 ms is a part stroke in midi2exp and
+ * a whole stroke in pianolatron, a factor of 2.2.
+ *
+ * The second is the T-100 regulated instrument: the consensus with its
+ * timings turned until Welte's Skalarolle passes. The copy of the
+ * Skalarolle it was regulated to happens to be the Licensee's own test
+ * roll, so its timings are what that roll asked of an instrument; but the
+ * mechanism it was run on is the T-100's, its shapes are the Freiburg
+ * consensus's, and no Licensee was ever measured against it.
  *
  * So a Licensee playback is a Freiburg reading of American paper, and the
  * union has one arm to keep that visible. Nothing should be published from it.
  * @category Systems and emulation
  */
-export const instruments = { unfitted: { 'welte-t100-consensus': CONSENSUS } }
+export const instruments = {
+    unfitted: { 'welte-t100-consensus': CONSENSUS, 'welte-t100-regulated': REGULATED }
+}
 
 /**
- * The one instrument on offer for the Licensee by name: the T-100
- * consensus, named as unfitted.
+ * An instrument on offer for the Licensee by name: the T-100 consensus or
+ * the T-100 regulated instrument, each named as unfitted.
  * @category Systems and emulation
  */
-export type WelteLicenseeInstrumentName = { unfitted: 'welte-t100-consensus' }
+export type WelteLicenseeInstrumentName = { unfitted: 'welte-t100-consensus' | 'welte-t100-regulated' }
 
 /**
- * The names of the instruments on offer for the Licensee, of which
- * there is one.
+ * The names of the instruments on offer for the Licensee.
  * @category Systems and emulation
  */
 export const instrumentNames: readonly WelteLicenseeInstrumentName[] = [
-    { unfitted: 'welte-t100-consensus' }
+    { unfitted: 'welte-t100-consensus' },
+    { unfitted: 'welte-t100-regulated' }
 ]
 
 /**
@@ -85,10 +94,12 @@ export const defaultWelteLicenseeOptions: WelteLicenseeOptions = {
 }
 
 /** Never the bare name of a T-100 instrument: a curve from here has to say what it ran on. */
-const licenseeInstrument = (nuance: Record<Half, Parameters>): string =>
-    instrumentNameOf(nuance) === 'consensus'
-        ? 'Welte-Mignon (Licensee), unfitted — Welte-Mignon T-100 consensus'
+const licenseeInstrument = (nuance: Record<Half, Parameters>): string => {
+    const name = instrumentNameOf(nuance)
+    return name === 'consensus' || name === 'regulated'
+        ? `Welte-Mignon (Licensee), unfitted — Welte-Mignon T-100 ${name}`
         : 'Welte-Mignon (Licensee), custom'
+}
 
 /**
  * Welte-Mignon (Licensee), the American re-cut. It keeps the T-100's
@@ -98,7 +109,7 @@ const licenseeInstrument = (nuance: Record<Half, Parameters>): string =>
  *
  * What it does not have is an instrument of its own. The constants are the
  * T-100's, the spool is the T-100's, and neither has ever been checked against
- * a Licensee. `instruments` therefore offers a single `unfitted` arm, and every
+ * a Licensee. `instruments` therefore offers only an `unfitted` arm, and every
  * curve produced here names itself as such. The spool sets no tempo of its
  * own: a version runs at the speed stated for its copies, or at that of the
  * roll it was re-cut from times the length ratio.

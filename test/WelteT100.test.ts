@@ -82,11 +82,24 @@ describe('the dynamics of a version', () => {
     it('runs on the consensus instrument unless another is chosen', () => {
         expect(instrumentNameOf(emulation.options.nuance)).toEqual('consensus')
         expect(instrumentNames[0]).toEqual('consensus')
+        expect(instrumentNames[1]).toEqual('regulated')
         expect(instrumentNames).toContain('3309')
         expect(instrumentNames).toHaveLength(Object.keys(instruments).length)
         expect(instrumentNameOf(nuanceOf(instruments['3309']))).toEqual('3309')
         const { nuance } = emulation.options
         expect(instrumentNameOf({ ...nuance, bass: { ...nuance.bass, alpha: 0 } })).toBeUndefined()
+    })
+
+    it('offers the consensus regulated to Welte\'s Skalarolle, and says so on its curves', () => {
+        const regulated = new Emulation(welteT100System, { ...emulation.options, nuance: nuanceOf(instruments.regulated) })
+        regulated.emulateVersion(edition.versions[0], edition)
+        const treble = regulated.curves.find((curve): curve is DynamicsCurve => curve.kind === 'dynamics' && curve.name === 'treble')!
+        expect(instrumentNameOf(regulated.options.nuance)).toEqual('regulated')
+        expect(treble.instrument).toBe('Welte-Mignon T-100, regulated')
+        expect(treble.travel).not.toEqual(dynamics('treble').travel)
+        // the same shapes, other timings
+        expect(instruments.regulated.treble.alpha).toEqual(instruments.consensus.treble.alpha)
+        expect(instruments.regulated.treble.crescendoRate).not.toEqual(instruments.consensus.treble.crescendoRate)
     })
 
     it('shapes the dynamics differently on another instrument', () => {
