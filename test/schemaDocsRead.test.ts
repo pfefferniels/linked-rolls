@@ -47,6 +47,16 @@ describe('ontologyTerms', () => {
             .toEqual([['crm:E79', 'Part Addition'], ['crm:E80', 'Part Removal']])
     })
 
+    it('links inverses and subproperties to the entry of their property', () => {
+        expect(ontologyTerms('lrmoo:R17i was created by')[0]).toEqual({
+            curie: 'lrmoo:R17i',
+            label: 'was created by',
+            url: 'https://cidoc-crm.org/extensions/lrmoo/html/LRMoo_v1.0.html#R17',
+        })
+        expect(ontologyTerms('crm:P82a begin of the begin')[0].url)
+            .toBe('https://cidoc-crm.org/html/cidoc_crm_v7.1.3.html#P82')
+    })
+
     it('links reo terms to the ontology page beside the docs', () => {
         expect(ontologyTerms('reo:witness')[0].url).toBe('reo/#witness')
     })

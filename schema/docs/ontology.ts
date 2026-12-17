@@ -14,6 +14,17 @@ const namespaces = new Map([
     ['reo', 'reo/'],
 ])
 
+/**
+ * The CIDOC CRM family's pages anchor a property's entry at its number
+ * alone: the inverse (P128i, R17i) and the subproperties of P82 (P82a,
+ * P82b) are described in that entry and have no anchor of their own.
+ */
+const anchoredAtNumber = new Set(['crm', 'lrmoo', 'crminf', 'crmsci', 'crmdig'])
+const numberPattern = /^[A-Z]+\d+/
+
+const anchor = (prefix: string, code: string): string =>
+    anchoredAtNumber.has(prefix) ? numberPattern.exec(code)?.[0] ?? code : code
+
 /** prefix:code, then an optional label, e.g. "crm:P14 carried out by". */
 const termPattern = /^([a-z]+):([A-Za-z]\w*)(?:\s+(.+))?$/
 
@@ -29,6 +40,6 @@ const ontologyTerm = (term: string): OntologyTerm => {
     const base = namespaces.get(prefix)
     if (base === undefined) throw new Error(`unknown ontology prefix "${prefix}" in "${term}"`)
     const curie = `${prefix}:${code}`
-    const url = `${base}#${code}`
+    const url = `${base}#${anchor(prefix, code)}`
     return label === undefined ? { curie, url } : { curie, label, url }
 }
