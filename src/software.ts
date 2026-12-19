@@ -10,4 +10,4 @@ import { Software } from "./model/Agent.js"
  * edition names the release that finds again what it states.
  * @category Reading and writing
  */
-export const linkedRolls: Software = { name: 'linked-rolls', version: '0.78.0' }
+export const linkedRolls: Software = { name: 'linked-rolls', version: '0.79.0' }
