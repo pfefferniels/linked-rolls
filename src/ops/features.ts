@@ -5,8 +5,9 @@ import { Edition } from "../model/Edition.js"
 import { AnySymbol } from "../model/Symbol.js"
 import { Edit } from "../model/Edit.js"
 import { Version } from "../model/Version.js"
-import { featuresByAct, featuresOf, Modification, ModificationPurpose, RollCopy, statesNothing } from "../model/RollCopy.js"
-import { ReferenceAssumption, idOf } from "../model/Assumption.js"
+import { featuresByAct, featuresMadeBy, featuresOf, Modification, ModificationPurpose, RollCopy, statesNothing } from "../model/RollCopy.js"
+import { ObjectAssumption, ReferenceAssumption, idOf } from "../model/Assumption.js"
+import { Agent } from "../model/Agent.js"
 import { AnyFeature, FeatureConditionAssignment, FeatureConditionType, FeatureOrPatch, HorizontalSpan, NestedFeature, Patch, conditions as conditionsAllowed, featuresBorneBy, isPatch, withBorneFeatures } from "../model/Feature.js"
 import { mm } from "../model/Quantity.js"
 import { EditionOp, onCopy, onFeature, stateOf, Ids } from "./draft.js"
@@ -157,6 +158,80 @@ const actFor = (copy: Draft<RollCopy>, patch: boolean, act: FeatureAct): Draft<F
 export const addFeature = (copyId: string, feature: FeatureOrPatch, act: FeatureAct = {}): EditionOp =>
     onCopy(copyId, copy => {
         actFor(copy, isPatch(feature), act).push(feature)
+    })
+
+/** Takes the named features out of the list where it states them, in place, so that a list found before still names its act. */
+const takeOut = <T extends FeatureOrPatch>(features: Draft<T>[], named: Ids) => {
+    for (let i = features.length - 1; i >= 0; i--) {
+        if (named.has(features[i].id)) features.splice(i, 1)
+    }
+}
+
+/**
+ * Puts the features the copy states into another act, as an editor
+ * reassigns them to a layer of work (Bearbeitungsschicht): the punching,
+ * the act that brought another feature about, or an act of their own
+ * for the purpose given, as `FeatureAct` says. A patch goes to an
+ * attachment and anything else to the punching or an alteration, so
+ * patches and other features named together may come to stand in two
+ * acts, and a `beside` naming a feature of the other kind is passed
+ * over for them. A `beside` may name one of the features moved, which
+ * keeps them in the act it stood in. A feature a patch bears goes with
+ * the patch and is not moved on its own; an id naming one, or nothing
+ * the copy states, is passed over. An act left stating nothing goes.
+ * @category Operations
+ */
+export const moveFeatures = (copyId: string, featureIds: readonly string[], act: FeatureAct): EditionOp =>
+    onCopy(copyId, copy => {
+        const named = new Set(featureIds)
+        const moving = featuresOf(stateOf<RollCopy>(copy)).filter(feature => named.has(feature.id))
+        if (moving.length === 0) return
+
+        const patches = moving.filter(feature => isPatch(feature))
+        const others = moving.filter((feature): feature is AnyFeature => !isPatch(feature))
+
+        // The acts `beside` names are found while the feature it names still stands in one.
+        const besidePatches = act.beside !== undefined ? gluedBeside(copy, act.beside) : undefined
+        const besideOthers = act.beside !== undefined ? producedBeside(copy, act.beside) : undefined
+
+        if (copy.production?.produced) takeOut(copy.production.produced, named)
+        for (const modification of copy.modifications) {
+            if (modification.type === 'Alteration') takeOut(modification.produced, named)
+            if (modification.type === 'Attachment') takeOut(modification.added, named)
+        }
+
+        const own: FeatureAct = { ...act, beside: undefined }
+        if (patches.length > 0) (besidePatches ?? actFor(copy, true, own)).push(...patches)
+        if (others.length > 0) (besideOthers ?? actFor(copy, false, own)).push(...others)
+
+        copy.modifications = copy.modifications.filter(modification => !statesNothing(modification))
+    })
+
+/**
+ * The later act the feature names: the one that brought it about,
+ * glued on the patch bearing it, or took it off the copy. The punching
+ * is no such act, and a feature it produced names none.
+ */
+const actNamedBy = (copy: Draft<RollCopy>, featureId: string): Draft<Modification> | undefined =>
+    copy.modifications.find(act =>
+        featuresMadeBy(act as Modification).flatMap(withBorneFeatures).some(feature => feature.id === featureId))
+    ?? copy.modifications.find(act => act.type === 'Removal' && act.removed.includes(featureId))
+
+/**
+ * States who authorised the later act a feature names, in place of any
+ * earlier statement, or that nothing is known of it where no one is
+ * given. The act is named by a feature it brought about, or for a
+ * removal by one it took off. An act held authorised true or likely is
+ * followed when the copy is read as text (`chainsAsRead`, `placeOf`). The
+ * punching of the copy authorises itself and is named by nothing here.
+ * @category Operations
+ */
+export const stateAuthorisation = (copyId: string, featureId: string, authorisedBy?: ObjectAssumption<Agent>): EditionOp =>
+    onCopy(copyId, copy => {
+        const act = actNamedBy(copy, featureId)
+        if (!act) return
+        if (authorisedBy) act.authorisedBy = authorisedBy
+        else delete act.authorisedBy
     })
 
 /**
