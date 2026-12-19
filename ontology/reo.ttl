@@ -249,6 +249,15 @@ reo:produced
     rdfs:isDefinedBy <https://w3id.org/reo/> .
 
 
+reo:authorisedBy
+    a owl:ObjectProperty ;
+    rdfs:domain crm:E11_Modification ;
+    rdfs:range crm:E39_Actor ;
+    rdfs:label "authorised by"@en ;
+    rdfs:comment """This property associates an act that modified a copy of a roll after it was punched with the actor that authorised it: the manufacturer, by whose controller a stray perforation on a copy was taped over before the copy was sold, or the licensor of a re-cut. Authorised is what the authorising actor wished for or approved, in the sense textual scholarship gives the word (Zeller), and need not have been carried out by it, which is why this is no subproperty of P14 carried out by. Whether an act was authorised is a matter of judgement and is stated under a belief. The issue a copy was punched from is held authorised as a whole, so the punching states none; an act this property does not hold authorised, true or likely, is not followed when the copy is read as text: a hole it punched is not read, and a patch it glued on closes nothing it covers."""@en ;
+    rdfs:isDefinedBy <https://w3id.org/reo/> .
+
+
 #################################################################
 # Entailments
 #

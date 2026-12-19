@@ -4,12 +4,12 @@ import { AnySymbol } from "./Symbol.js";
 import { TrackerBar } from "../systems/TrackerBar.js";
 import { defaultTrackerBar, trackerBarOf } from "../systems/index.js";
 import { TrackCalibration } from "./TrackCalibration.js";
-import { AnyFeature, FeatureOrPatch, HorizontalSpan, Patch } from "./Feature.js";
+import { AnyFeature, FeatureOrPatch, HoleChain, HorizontalSpan, Patch } from "./Feature.js";
 import { ActorAssignment, assignReference, certaintyOf, DateAssignment, isAsserted, ObjectAssumption, ReferenceAssumption } from "./Assumption.js";
 import { WithId, WithType } from "../shared/utils.js";
 import { Agent, Concept, Software } from "./Agent.js";
 import { FeatureSource } from "./FeatureSource.js";
-import { Measure, Millimeters, Percent, Quantity, px, Track, track } from "./Quantity.js";
+import { Measure, Millimeters, mm, Percent, Quantity, px, Track, track } from "./Quantity.js";
 import { Perforator } from "./Perforator.js";
 
 /**
@@ -357,6 +357,25 @@ export type Modification = Partial<{
      * @see crm:P4 has time-span
      */
     date: DateAssignment
+    /**
+     * The instance that authorised the act, as the manufacturer
+     * authorised what its controller corrected on a copy before it was
+     * sold: an act it wished for or approved. The issue a copy was
+     * punched from is authorised as a whole, so its production states
+     * none; a later act on a sold copy may be the work of an owner
+     * instead, and is authorised only where this says so. It is an
+     * object assumption, so that an attribution resting on the hand,
+     * the tape or the date can say so, and an act held unauthorised is
+     * stated with a belief of `unlikely` or `false`.
+     *
+     * The copy is read as text as the authorised acts left it
+     * (`chainsAsRead`): a chain of holes punched by an authorised act
+     * is read, and a patch glued on by one closes what it covers. An
+     * act that states no authorisation, or one held no more than
+     * possible, leaves the text as it was punched.
+     * @see reo:authorisedBy
+     */
+    authorisedBy: ObjectAssumption<Agent>
 }> & ({
     type: 'Attachment',
 
@@ -670,6 +689,106 @@ export const barOf = (copy: Pick<RollCopy, 'production'>): TrackerBar =>
 export const punchDiameterOf = (copy: Pick<RollCopy, 'production'>): Millimeters | undefined => {
     const diameter = copy.production?.perforator?.condition?.punchDiameter
     return diameter && isAsserted(certaintyOf(diameter)) ? diameter.value : undefined
+}
+
+/**
+ * Whether the edition holds the act authorised: it names who authorised
+ * it, and holds that true or likely, as a derivation counts only where
+ * it is held at least likely. An act held possible is not followed,
+ * which keeps a doubted correction out of the text.
+ * @category Lookups
+ */
+export const isAuthorised = (act: Readonly<Modification>): boolean =>
+    act.authorisedBy !== undefined && isAsserted(certaintyOf(act.authorisedBy))
+
+/**
+ * The patches that close what they cover when the copy is read as text:
+ * those an authorised act glued on, and no authorised act took off again.
+ * @category Lookups
+ */
+export const closingPatchesOf = (copy: Pick<RollCopy, 'modifications'>): Patch[] => {
+    const authorised = copy.modifications.filter(isAuthorised)
+    const takenOff = new Set(authorised.flatMap(act => act.type === 'Removal' ? act.removed : []))
+    return authorised
+        .flatMap(act => act.type === 'Attachment' ? act.added : [])
+        .filter(patch => !takenOff.has(patch.id))
+}
+
+/** The lower and the upper end of a span, whichever order it states them in. */
+const endsOf = (from: number, to: number = from): [number, number] =>
+    from <= to ? [from, to] : [to, from]
+
+/**
+ * Whether the patch lies across the whole width of the chain. A patch
+ * that leaves part of the opening free leaves the bar something to read
+ * there, and so closes nothing.
+ */
+const liesAcross = (patch: Readonly<Patch>, chain: Readonly<HoleChain>): boolean => {
+    const [lowest, highest] = endsOf(patch.vertical.from, patch.vertical.to)
+    const [from, to] = endsOf(chain.vertical.from, chain.vertical.to)
+    return lowest <= from && to <= highest
+}
+
+/**
+ * The span of the chain the patches leave open, or nothing where they
+ * close all of it. A patch is taken as the rectangle its spans give,
+ * however askew it was stuck on, and it closes only a chain it lies
+ * across the whole width of. One over an end of the chain shortens it
+ * from that end. One within it would let the bar read it twice; a chain
+ * carries one command, so it is read up to that patch, and an editor
+ * who hears the second opening as a command states a chain of its own
+ * for it.
+ * @category Lookups
+ */
+export const openSpanOf = (
+    chain: Readonly<HoleChain>,
+    patches: readonly Readonly<Patch>[]
+): HorizontalSpan | undefined => {
+    let open: [number, number][] = [[chain.horizontal.from, chain.horizontal.to]]
+    for (const patch of patches) {
+        if (!liesAcross(patch, chain)) continue
+        const [start, end] = endsOf(patch.horizontal.from, patch.horizontal.to)
+        open = open.flatMap(([from, to]): [number, number][] => {
+            if (end <= from || to <= start) return [[from, to]]
+            return [
+                ...(from < start ? [[from, start] as [number, number]] : []),
+                ...(end < to ? [[end, to] as [number, number]] : [])
+            ]
+        })
+    }
+
+    const [first] = open
+    if (!first) return undefined
+    if (first[0] === chain.horizontal.from && first[1] === chain.horizontal.to) return chain.horizontal
+    return { unit: 'mm', from: mm(first[0]), to: mm(first[1]) }
+}
+
+/**
+ * The chains of holes the bar reads on the copy as the authorised acts
+ * left it: what the punching produced and what an authorised act punched
+ * by hand, each with the span the closing patches leave open, and none
+ * a patch closes entirely. A chain keeps its id, so that what is read
+ * from it names it as its carrier; one no patch touches is the very
+ * same object. An act that is not authorised leaves the copy as it was
+ * punched, so a hole an owner punched later is not read, and a patch
+ * only a repair glued on does not silence what it covers.
+ * @category Sources
+ */
+export const chainsAsRead = (copy: Pick<RollCopy, 'production' | 'modifications'>): HoleChain[] => {
+    const isChain = (feature: FeatureOrPatch): feature is HoleChain => feature.type === 'HoleChain'
+    const punched = [
+        ...(copy.production?.produced ?? []),
+        ...copy.modifications.filter(isAuthorised).flatMap(featuresMadeBy)
+    ].filter(isChain)
+
+    const patches = closingPatchesOf(copy)
+    if (patches.length === 0) return punched
+
+    return punched.flatMap(chain => {
+        const open = openSpanOf(chain, patches)
+        if (!open) return []
+        return [open === chain.horizontal ? chain : { ...chain, horizontal: open }]
+    })
 }
 
 /**

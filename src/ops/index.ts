@@ -29,6 +29,8 @@ export {
     stateFeatureCondition,
     addFeature,
     addBorneFeature,
+    moveFeatures,
+    stateAuthorisation,
     removeFeatures,
     mergeObstacle,
     mergeObstacleIn,

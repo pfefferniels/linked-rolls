@@ -3,7 +3,7 @@ import { Draft } from "immer"
 import { v4 } from "uuid"
 import { Edition, referenceCopyOf } from "../model/Edition.js"
 import { AnySymbol } from "../model/Symbol.js"
-import { Alignment, asSymbols, barOf, featuresOf, GeneralRollCondition, isPaperStretch, PaperStretch, RollCopy, Tear } from "../model/RollCopy.js"
+import { Alignment, asSymbols, barOf, chainsAsRead, featuresOf, GeneralRollCondition, isPaperStretch, PaperStretch, RollCopy, Tear } from "../model/RollCopy.js"
 import { systemOf } from "../systems/TrackerBar.js"
 import { FeatureSource } from "../model/FeatureSource.js"
 import { alignFeatures, ALIGNMENT_METHOD, applyAlignment, ownFeaturesOf, revertAlignment, revertShortening, shortenChains } from "../collation/alignment.js"
@@ -15,7 +15,9 @@ import { featureIdsOf, carriedOnlyOn, forgetFeatures } from "./forget.js"
 
 /**
  * Puts the copy into the edition with a version of its own, which
- * inserts every symbol the copy's own tracker bar reads on it. The
+ * inserts every symbol the copy's own tracker bar reads on it, as the
+ * authorised acts left it (`chainsAsRead`): a patch the manufacturer had
+ * glued over a stray hole leaves that hole unread. The
  * version is a reading in that system's words, so it is coded for the
  * system the copy was cut for. The edition takes a copy of what it is
  * given, so the operation may be applied again, as a reducer is run
@@ -32,7 +34,7 @@ export const createVersion = (given: RollCopy): EditionOp =>
         draft.versions.push({
             id: v4(),
             system: systemOf(bar),
-            edits: asSymbols(featuresOf(copy), bar).map(insertion)
+            edits: asSymbols(chainsAsRead(copy), bar).map(insertion)
         })
     }
 

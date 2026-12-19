@@ -1244,6 +1244,11 @@
               "type": "array",
               "ontology": "crm:P111 added"
             },
+            "authorisedBy": {
+              "$ref": "#/definitions/ObjectAssumption%3CAgent%3E",
+              "description": "The instance that authorised the act, as the manufacturer authorised what its controller corrected on a copy before it was sold: an act it wished for or approved. The issue a copy was punched from is authorised as a whole, so its production states none; a later act on a sold copy may be the work of an owner instead, and is authorised only where this says so. It is an object assumption, so that an attribution resting on the hand, the tape or the date can say so, and an act held unauthorised is stated with a belief of `unlikely` or `false`.\n\nThe copy is read as text as the authorised acts left it (`chainsAsRead`): a chain of holes punched by an authorised act is read, and a patch glued on by one closes what it covers. An act that states no authorisation, or one held no more than possible, leaves the text as it was punched.",
+              "ontology": "reo:authorisedBy"
+            },
             "date": {
               "$ref": "#/definitions/DateAssignment",
               "description": "When the modification took place.",
@@ -1286,6 +1291,11 @@
               "description": "Who carried out the modification.",
               "ontology": "crm:P14 carried out by"
             },
+            "authorisedBy": {
+              "$ref": "#/definitions/ObjectAssumption%3CAgent%3E",
+              "description": "The instance that authorised the act, as the manufacturer authorised what its controller corrected on a copy before it was sold: an act it wished for or approved. The issue a copy was punched from is authorised as a whole, so its production states none; a later act on a sold copy may be the work of an owner instead, and is authorised only where this says so. It is an object assumption, so that an attribution resting on the hand, the tape or the date can say so, and an act held unauthorised is stated with a belief of `unlikely` or `false`.\n\nThe copy is read as text as the authorised acts left it (`chainsAsRead`): a chain of holes punched by an authorised act is read, and a patch glued on by one closes what it covers. An act that states no authorisation, or one held no more than possible, leaves the text as it was punched.",
+              "ontology": "reo:authorisedBy"
+            },
             "date": {
               "$ref": "#/definitions/DateAssignment",
               "description": "When the modification took place.",
@@ -1322,6 +1332,11 @@
               "$ref": "#/definitions/ActorAssignment",
               "description": "Who carried out the modification.",
               "ontology": "crm:P14 carried out by"
+            },
+            "authorisedBy": {
+              "$ref": "#/definitions/ObjectAssumption%3CAgent%3E",
+              "description": "The instance that authorised the act, as the manufacturer authorised what its controller corrected on a copy before it was sold: an act it wished for or approved. The issue a copy was punched from is authorised as a whole, so its production states none; a later act on a sold copy may be the work of an owner instead, and is authorised only where this says so. It is an object assumption, so that an attribution resting on the hand, the tape or the date can say so, and an act held unauthorised is stated with a belief of `unlikely` or `false`.\n\nThe copy is read as text as the authorised acts left it (`chainsAsRead`): a chain of holes punched by an authorised act is read, and a patch glued on by one closes what it covers. An act that states no authorisation, or one held no more than possible, leaves the text as it was punched.",
+              "ontology": "reo:authorisedBy"
             },
             "date": {
               "$ref": "#/definitions/DateAssignment",

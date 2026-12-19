@@ -340,6 +340,7 @@
     },
 
     "actor": "crm:P14_carried_out_by",
+    "authorisedBy": "reo:authorisedBy",
     "produced": "reo:produced",
     "added": "crm:P111_added",
     "removed": {
